@@ -81,7 +81,12 @@ class Stats:
 # ---------------------------------------------------------------------------
 
 class ProgressDisplay:
+    """
+    Handles the live display of processing progress of media files in the terminal.
+    """
+
     def __init__(self, total: int):
+        """Initialize the progress display with the total number of files."""
         self.total = total
         self.current = 0
         self.start_time = time()
@@ -89,6 +94,7 @@ class ProgressDisplay:
         self.lines_printed = 0
 
     def _move_up_and_clear(self, lines: int) -> None:
+        """Clear the terminal view for the specified number of lines."""
         for _ in range(lines):
             sys.stdout.write("\033[1A")
             sys.stdout.write("\033[2K")
@@ -97,6 +103,7 @@ class ProgressDisplay:
     def render(
             self, file: Path, status_line: str, detail_line: str | None = None
     ) -> None:
+        """Render the current live progress of the file processing."""
         self.current += 1
         current_path = file.parent
 
@@ -105,6 +112,7 @@ class ProgressDisplay:
             if self.last_path is not None:
                 self._move_up_and_clear(self.lines_printed + 2)
 
+            print()
             print(f"Path: {current_path}")
             print()
             self.last_path = current_path
@@ -141,6 +149,7 @@ class ProgressDisplay:
         sys.stdout.flush()
 
     def finish(self) -> None:
+        """Finalize the display after processing is complete."""
         if self.lines_printed > 0:
             self._move_up_and_clear(self.lines_printed + 2)
 
@@ -150,6 +159,10 @@ class ProgressDisplay:
 # ---------------------------------------------------------------------------
 
 def get_path() -> Path:
+    """
+    Get the path to the media files from command line arguments
+    and return it as a Path object.
+    """
     if len(sys.argv) < 2:
         print("Usage: python3 mediafile_title_fixer.py <path_to_media_library>")
         sys.exit(1)
@@ -157,6 +170,7 @@ def get_path() -> Path:
 
 
 def validate_path(path: Path) -> None:
+    """Validated the path, provide error messages and exit if invalid."""
     if not path.exists():
         print(f"Error: Path '{path}' does not exist.")
         sys.exit(1)
@@ -172,10 +186,14 @@ def validate_path(path: Path) -> None:
 
 
 def has_media_files(path: Path) -> bool:
+    """
+    Check if the path contains any media files with the specified extensions.
+    """
     return any(f.suffix.lower() in EXTENSIONS for f in path.rglob("*"))
 
 
 def collect_media_files(path: Path) -> list[Path]:
+    """Collect all media files with the specified extensions in the given path."""
     files = [
         f for f in path.rglob("*")
         if f.is_file() and f.suffix.lower() in EXTENSIONS
@@ -188,6 +206,10 @@ def collect_media_files(path: Path) -> list[Path]:
 # ---------------------------------------------------------------------------
 
 def generate_title(file: Path) -> str | None:
+    """
+    Generate a clean title based on the filename and return it,
+    or None if it cannot be generated.
+    """
     name = file.stem
 
     match = EPISODE_PATTERN.search(name)
