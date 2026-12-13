@@ -50,11 +50,27 @@ class Stats:
         self.failed += 1
 
     def elapsed(self) -> str:
-        seconds = int(time() - self.start_time)
-        minutes, secs = divmod(seconds, 60)
-        if minutes == 0:
-            return f"{secs}s"
-        return f"{minutes}m {secs:02d}s"
+        """
+        Return the elapsed time in a human-friendly format.
+        """
+        total_ms = int((time() - self.start_time) * 1000)
+
+        hour, remainder = divmod(total_ms, 3_600_000)
+        minute, remainder = divmod(remainder, 60_000)
+        second, ms = divmod(remainder, 1_000)
+
+        parts = []
+
+        if hour > 0:
+            parts.append(f"{hour}h")
+        if minute > 0:
+            parts.append(f"{minute}m")
+        if second > 0:
+            parts.append(f"{second:02d}s")
+        if ms or not parts:
+            parts.append(f"{ms}ms")
+
+        return " ".join(parts)
 
 
 # ---------------------------------------------------------------------------
