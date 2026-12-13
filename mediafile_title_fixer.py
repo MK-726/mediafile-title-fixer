@@ -33,6 +33,8 @@ FILM_PATTERN = re.compile(
 
 @dataclass
 class Stats:
+    """Collects statistics and errors during processing."""
+
     total: int = 0
     mkv: int = 0
     mp4: int = 0
@@ -46,6 +48,7 @@ class Stats:
     start_time: float = field(default_factory=time)
 
     def add_error(self, filename: str, message: str) -> None:
+        """Record an error for a file and increment the failed counter."""
         self.errors.append(f"{filename} → {message}")
         self.failed += 1
 
