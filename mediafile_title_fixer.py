@@ -10,7 +10,7 @@ import re
 import subprocess
 import json
 from pathlib import Path
-from time import time
+from time import monotonic, time
 from dataclasses import dataclass, field
 
 
@@ -82,81 +82,133 @@ class Stats:
 
 class ProgressDisplay:
     """
-    Handles the live display of processing progress of media files in the terminal.
+    Display live processing progress in the terminal.
     """
 
-    def __init__(self, total: int):
-        """Initialize the progress display with the total number of files."""
-        self.total = total
-        self.current = 0
-        self.start_time = time()
-        self.last_path: Path | None = None
-        self.lines_printed = 0
+    def __init__(self, total: int, padding: int = 4) -> None:
+        """Initialize the progress display."""
+        if total <= 0:
+            raise ValueError("total must be greater than zero")
 
-    def _move_up_and_clear(self, lines: int) -> None:
-        """Clear the terminal view for the specified number of lines."""
-        for _ in range(lines):
-            sys.stdout.write("\033[1A")
-            sys.stdout.write("\033[2K")
+        if padding < 0:
+            raise ValueError("padding cannot be negative")
+
+        self.total = total
+        self.padding = padding
+
+        self.current: int = 0
+        self.start_time: float = monotonic()
+
+        self.rendered_lines: int = 0
+        self.started: bool = False
+        self.last_path: Path | None = None
+
+    def _clear_display(self) -> None:
+        """Clear the previously rendered display."""
+        if self.rendered_lines == 0:
+            return
+
+        # Move to the empty line above the display.
+        sys.stdout.write(f"\033[{self.rendered_lines}A")
+        sys.stdout.write("\r\033[J")
         sys.stdout.flush()
 
-    def render(
-            self, file: Path, status_line: str, detail_line: str | None = None
-    ) -> None:
-        """Render the current live progress of the file processing."""
-        self.current += 1
-        current_path = file.parent
+        self.rendered_lines = 0
 
-        # Handle Path
-        if current_path != self.last_path:
-            if self.last_path is not None:
-                self._move_up_and_clear(self.lines_printed + 2)
+    def _build_display(
+        self,
+        file: Path,
+        status_line: str,
+        detail_line: str | None,
+    ) -> list[str]:
+        """Build the lines that make up the progress display."""
+        prefix = " " * self.padding
 
-            print()
-            print(f"Path: {current_path}")
-            print()
-            self.last_path = current_path
-            self.lines_printed = 0
-        else:
-            self._move_up_and_clear(self.lines_printed)
+        elapsed = monotonic() - self.start_time
+        average = elapsed / self.current
+        remaining = average * (self.total - self.current)
 
-        # File status
-        print(status_line)
-        lines = 1
-
-        if detail_line:
-            print(f"    → {detail_line}")
-            lines += 1
-        else:
-            print()
-            lines += 1
-
-        print()
-        lines += 1
-
-        # Progress line
-        percent = (self.current / self.total) * 100
-        elapsed = time() - self.start_time
-        remaining = (elapsed / self.current) * \
-            (self.total - self.current) if self.current else 0
         mins, secs = divmod(int(remaining), 60)
+        percent = (self.current / self.total) * 100
         etc = f"{mins}m {secs:02d}s"
 
-        print(f"[ {self.current}/{self.total} ] | {percent:.1f}% | ETC: {etc}")
-        lines += 1
+        lines: list[str] = []
 
-        self.lines_printed = lines
+        # Path
+        current_path = file.parent
+        if self.last_path != current_path:
+            self.last_path = current_path
+        lines.append(f"{prefix}Path: {current_path}")
+        lines.append("")
+
+        # Status line(s)
+        for line in (status_line.splitlines() or [""]):
+            lines.append(f"{prefix}{line}")
+
+        # Detail line(s)
+        if detail_line:
+            for line in (detail_line.splitlines() or [""]):
+                if not line.startswith("→") and not line.startswith("    →"):
+                    lines.append(f"{prefix}    → {line}")
+                else:
+                    lines.append(f"{prefix}{line}")
+        else:
+            lines.append("")
+
+        lines.append("")
+        lines.append(
+            f"{prefix}[ {self.current}/{self.total} ] | {percent:.1f}% | ETC: {etc}"
+        )
+
+        return lines
+
+    def render(
+        self,
+        file: Path,
+        status_line: str,
+        detail_line: str | None = None,
+    ) -> None:
+        """Render the current processing progress."""
+        if self.current >= self.total:
+            raise RuntimeError("All files have already been processed")
+
+        self.current += 1
+
+        if self.rendered_lines:
+            self._clear_display()
+        else:
+            # Leave an empty line between the shell prompt and Path.
+            sys.stdout.write("\n")
+
+        if not self.started:
+            sys.stdout.write("\033[?25l")
+            self.started = True
+
+        lines = self._build_display(
+            file=file,
+            status_line=status_line,
+            detail_line=detail_line,
+        )
+
+        sys.stdout.write("\n".join(lines) + "\n")
         sys.stdout.flush()
 
+        self.rendered_lines = len(lines)
+
     def finish(self) -> None:
-        """Finalize the display after processing is complete."""
-        if self.lines_printed > 0:
-            self._move_up_and_clear(self.lines_printed + 2)
+        """Clear the progress display and restore the terminal cursor."""
+        self._clear_display()
+
+        if self.started:
+            sys.stdout.write("\033[?25h")
+            sys.stdout.flush()
+            self.started = False
 
 
 # ---------------------------------------------------------------------------
 # Path & Validation
 # ---------------------------------------------------------------------------
+
 
 def get_path() -> Path:
     """
@@ -407,7 +459,7 @@ def process_file(
 def print_summary(stats: Stats) -> None:
     spacer_length = 60
     padding = " "
-    print("\n" + padding + "─" * spacer_length)
+    print(padding + "─" * spacer_length)
     print(padding + "Summary")
     print(padding + "─" * spacer_length)
     print(f"{padding}Files processed : {stats.total}")
@@ -440,21 +492,24 @@ def main() -> None:
         sys.exit(0)
 
     stats = Stats(total=len(files))
-    display = ProgressDisplay(total=len(files))
+    display = ProgressDisplay(total=len(files), padding=1)
 
-    for file in files:
-        title = generate_title(file)
-        if title:
-            process_file(file, title, display, stats)
-        else:
-            stats.add_error(file.name, "Could not parse filename")
-            display.render(
-                file,
-                status_line=f"✗ Skipped: {file.name}",
-                detail_line="Could not parse filename"
-            )
+    try:
+        for file in files:
+            title = generate_title(file)
 
-    display.finish()
+            if title:
+                process_file(file, title, display, stats)
+            else:
+                stats.add_error(file.name, "Could not parse filename")
+                display.render(
+                    file,
+                    status_line=f"✗ Skipped: {file.name}",
+                    detail_line="Could not parse filename",
+                )
+    finally:
+        display.finish()
+
     print_summary(stats)
 
 
