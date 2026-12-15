@@ -15,3 +15,5 @@ FILM_PATTERN = re.compile(
     r"^(?P<title>.+?)\.(?P<year>19\d{2}|20\d{2})\.(?P<resolution>\d{3,4}p)",
     re.IGNORECASE,
 )
+
+PADDING_SIZE = 2

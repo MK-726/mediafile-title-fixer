@@ -14,6 +14,7 @@ from stats import Stats
 from display import ProgressDisplay
 from title import generate_title
 from process import process_file
+from config import PADDING_SIZE
 from summary import print_summary
 
 
@@ -28,7 +29,7 @@ def main() -> None:
         sys.exit(0)
 
     stats = Stats(total=len(files))
-    display = ProgressDisplay(total=len(files), padding=1)
+    display = ProgressDisplay(len(files), PADDING_SIZE)
 
     try:
         for file in files:
@@ -46,7 +47,7 @@ def main() -> None:
     finally:
         display.finish()
 
-    print_summary(stats)
+    print_summary(stats, PADDING_SIZE)
 
 
 if __name__ == "__main__":

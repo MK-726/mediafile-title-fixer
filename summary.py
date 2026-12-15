@@ -7,11 +7,11 @@ including the number of files processed, updated, skipped, and any errors encoun
 from stats import Stats
 
 
-def print_summary(stats: Stats) -> None:
+def print_summary(stats: Stats, padding_size: int = 4) -> None:
     """Prints a summary of the processing results."""
 
     spacer_length = 60
-    padding = " "
+    padding = " " * padding_size
     print(padding + "─" * spacer_length)
     print(padding + "Summary")
     print(padding + "─" * spacer_length)
