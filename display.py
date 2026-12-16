@@ -6,6 +6,9 @@ from pathlib import Path
 from time import monotonic
 
 
+from utils import format_duration
+
+
 class ProgressDisplay:
     """
     Display live processing progress in the terminal.
@@ -54,9 +57,8 @@ class ProgressDisplay:
         average = elapsed / self.current
         remaining = average * (self.total - self.current)
 
-        mins, secs = divmod(int(remaining), 60)
         percent = (self.current / self.total) * 100
-        etc = f"{mins}m {secs:02d}s"
+        etc = format_duration(remaining)
 
         lines: list[str] = []
 

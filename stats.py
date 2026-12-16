@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from time import time
 
+from utils import format_duration
+
 
 @dataclass
 class Stats:
@@ -29,21 +31,5 @@ class Stats:
         """
         Return the elapsed time in a human-friendly format.
         """
-        total_ms = int((time() - self.start_time) * 1000)
 
-        hour, remainder = divmod(total_ms, 3_600_000)
-        minute, remainder = divmod(remainder, 60_000)
-        second, ms = divmod(remainder, 1_000)
-
-        parts = []
-
-        if hour > 0:
-            parts.append(f"{hour}h")
-        if minute > 0:
-            parts.append(f"{minute}m")
-        if second > 0:
-            parts.append(f"{second:02d}s")
-        if ms or not parts:
-            parts.append(f"{ms}ms")
-
-        return " ".join(parts)
+        return format_duration(time() - self.start_time, show_ms=True)
