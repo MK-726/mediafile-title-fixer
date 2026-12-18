@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from config import EPISODE_PATTERN, FILM_PATTERN
+from config import EPISODE_PATTERN, FILM_PATTERN, SEASON_EPISODE_PATTERN
 
 
 def generate_title(file: Path) -> str | None:
@@ -15,8 +15,14 @@ def generate_title(file: Path) -> str | None:
     match = EPISODE_PATTERN.search(name)
     if match:
         title = match.group("title").replace(".", " ").strip()
-        episode = match.group("episode").upper()
+        episode_raw = match.group("episodes").upper()
         resolution = match.group("resolution")
+
+        # multi-episode filename/file
+        bits = SEASON_EPISODE_PATTERN.findall(episode_raw)
+        season, episodes = bits[0], bits[1:]
+        episode = f"{season}{'&'.join(episodes)}"
+
         return f"{title} ({episode}) - {resolution}"
 
     match = FILM_PATTERN.search(name)
