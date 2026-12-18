@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from path_utils import get_path, validate_path, collect_media_files
-from stats import Stats
+from stats import initialize_stats
 from display import ProgressDisplay
 from title import generate_title
 from process import process_file
@@ -28,7 +28,7 @@ def main() -> None:
         print("No .mkv or .mp4 files found.")
         sys.exit(0)
 
-    stats = Stats(total=len(files))
+    stats = initialize_stats(files)
     display = ProgressDisplay(len(files), PADDING_SIZE)
 
     try:
@@ -48,6 +48,7 @@ def main() -> None:
         display.finish()
 
     print_summary(stats, PADDING_SIZE)
+    print(stats.mp4_total_size)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from time import time
+from pathlib import Path
 
 from utils import format_duration
 
@@ -13,6 +14,7 @@ class Stats:
     total: int = 0
     mkv: int = 0
     mp4: int = 0
+    mp4_total_size: int = 0
 
     updated: int = 0
     already_correct: int = 0
@@ -33,3 +35,26 @@ class Stats:
         """
 
         return format_duration(time() - self.start_time, show_ms=True)
+
+
+def initialize_stats(files: list[Path]) -> Stats:
+    """
+    Create a Stats object and populate it with initial counts
+    based on the provided files.
+    """
+    try:
+        stats = Stats(total=len(files))
+
+        for file in files:
+            suffix = file.suffix.lower()
+
+            if suffix == ".mkv":
+                stats.mkv += 1
+            elif suffix == ".mp4":
+                stats.mp4 += 1
+                stats.mp4_total_size += file.stat().st_size
+
+        return stats
+    except OSError as exc:
+        message = f"Failed to access file stats: {exc}"
+        raise RuntimeError(message) from exc
