@@ -24,7 +24,7 @@ def format_duration(seconds: float, show_ms: bool = False) -> str:
         minute, second = divmod(remainder, 60)
         ms = 0
 
-    parts = []
+    parts: list[str] = []
     if hour:
         parts.append(f"{hour}h")
     if minute or hour:
