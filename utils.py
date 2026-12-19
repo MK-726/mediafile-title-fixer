@@ -35,3 +35,17 @@ def format_duration(seconds: float, show_ms: bool = False) -> str:
         parts.append(f"{ms}ms")
 
     return " ".join(parts)
+
+
+def format_size(size: int) -> str:
+    """
+    Format a size in bytes into a human-readable string with appropriate units.
+    """
+    size_f = float(size)
+
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if abs(size_f) < 1024.0:
+            return f"{size_f:.1f} {unit}"
+        size_f /= 1024.0
+
+    return f"{size_f:.1f} PB"  # fallback for extremely large sizes
