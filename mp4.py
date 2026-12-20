@@ -36,7 +36,17 @@ def get_current_mp4_title(file: Path) -> str | None:
 def set_mp4_title(
         file: Path, title: str, display: ProgressDisplay, stats: Stats
 ) -> None:
+    """
+    Set the title metadata on an MP4 file using ffmpeg (stream copy).
+    Shows a live "Updating..." status while working.
+    """
     temp_file = file.with_suffix(".tmp.mp4")
+
+    display.render(
+        file,
+        status_line=f"… Updating: {file.name}",
+        detail_line=f'"{title}"',
+    )
 
     try:
         subprocess.run(
