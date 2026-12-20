@@ -22,10 +22,8 @@ def process_file(
     suffix = file.suffix.lower()
 
     if suffix == ".mkv":
-        stats.mkv += 1
         set_mkv_title(file, title, display, stats)
     elif suffix == ".mp4":
-        stats.mp4 += 1
         current_title = get_current_mp4_title(file)
         if current_title == title:
             stats.already_correct += 1

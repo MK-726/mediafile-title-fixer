@@ -22,17 +22,24 @@ class Stats:
     failed: int = 0
 
     errors: list[str] = field(default_factory=list)
-    start_time: float = field(default_factory=time)
+    start_time: float | None = None
 
     def add_error(self, filename: str, message: str) -> None:
         """Record an error for a file and increment the failed counter."""
         self.errors.append(f"{filename} → {message}")
         self.failed += 1
 
+    def start_timer(self) -> None:
+        """Start (or restart) the timer. Call this right before processing begins."""
+        self.start_time = time()
+
     def elapsed(self) -> str:
         """
         Return the elapsed time in a human-friendly format.
+        Returns "0ms" if the timer was never started.
         """
+        if self.start_time is None:
+            return "0ms"
 
         return format_duration(time() - self.start_time, show_ms=True)
 

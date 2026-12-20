@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 from path_utils import get_path, validate_path, collect_media_files
-from stats import initialize_stats
+from prompts import ask_mp4_action, Mp4ActionType, Mp4Action
+from stats import Stats, initialize_stats
 from display import ProgressDisplay
 from title import generate_title
 from process import process_file
@@ -23,16 +24,34 @@ def main() -> None:
     media_path = get_path()
     validate_path(media_path)
 
-    files: list[Path] = collect_media_files(media_path)
+    files = collect_media_files(media_path)
     if not files:
-        print("No .mkv or .mp4 files found.")
-        sys.exit(0)
+        _exit("No .mkv or .mp4 files found.")
 
     stats = initialize_stats(files)
-    display = ProgressDisplay(len(files), PADDING_SIZE)
+    mp4_decision = ask_mp4_action(stats.mp4, stats.mp4_total_size)
 
+    files_to_process = _filter_files(files, mp4_decision)
+    if not files_to_process:
+        _exit(f"{' ' * PADDING_SIZE}No files left to process.")
+
+    stats.total = len(files_to_process)
+
+    display = ProgressDisplay(total=stats.total, padding=PADDING_SIZE)
+
+    stats.start_timer()
+
+    _process_files(files_to_process, stats, display)
+
+    print_summary(stats, PADDING_SIZE)
+
+
+def _process_files(
+    files_to_process: list[Path], stats: Stats, display: ProgressDisplay
+) -> None:
+    """Process each file and update the progress display."""
     try:
-        for file in files:
+        for file in files_to_process:
             title = generate_title(file)
 
             if title:
@@ -47,8 +66,33 @@ def main() -> None:
     finally:
         display.finish()
 
-    print_summary(stats, PADDING_SIZE)
-    print(stats.mp4_total_size)
+
+def _filter_files(files: list[Path], mp4_decision: Mp4Action) -> list[Path]:
+    """Filter the file list according to the user's decision on MP4 files."""
+
+    mp4_processed = 0
+    filtered = []
+
+    for file in files:
+        if file.suffix.lower() == ".mp4":
+            if mp4_decision.action == Mp4ActionType.SKIP:
+                continue
+            if (
+                mp4_decision.action == Mp4ActionType.FIRST_N and
+                mp4_processed >= mp4_decision.limit
+            ):
+                continue
+            mp4_processed += 1
+
+        filtered.append(file)
+
+    return filtered
+
+
+def _exit(message: str) -> None:
+    """Print a message and exit the program."""
+    print(message)
+    sys.exit(0)
 
 
 if __name__ == "__main__":
