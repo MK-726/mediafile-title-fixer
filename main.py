@@ -31,7 +31,9 @@ def main() -> None:
     stats = initialize_stats(files)
     mp4_decision = ask_mp4_action(stats.mp4, stats.mp4_total_size)
 
-    files_to_process = _filter_files(files, mp4_decision)
+    files_to_process, processed_mkv, processed_mp4 = _filter_files(
+        files, mp4_decision, stats
+    )
     if not files_to_process:
         _exit(f"{' ' * PADDING_SIZE}No files left to process.")
 
@@ -43,7 +45,7 @@ def main() -> None:
 
     _process_files(files_to_process, stats, display)
 
-    print_summary(stats, PADDING_SIZE)
+    print_summary(stats, mp4_decision, processed_mkv, processed_mp4, PADDING_SIZE)
 
 
 def _process_files(
@@ -67,26 +69,33 @@ def _process_files(
         display.finish()
 
 
-def _filter_files(files: list[Path], mp4_decision: Mp4Action) -> list[Path]:
+def _filter_files(
+        files: list[Path], mp4_decision: Mp4Action, stats: Stats
+) -> tuple[list[Path], int, int]:
     """Filter the file list according to the user's decision on MP4 files."""
 
-    mp4_processed = 0
     filtered = []
+    processed_mkv = 0
+    processed_mp4 = 0
 
     for file in files:
         if file.suffix.lower() == ".mp4":
             if mp4_decision.action == Mp4ActionType.SKIP:
+                stats.skipped += 1
                 continue
             if (
                 mp4_decision.action == Mp4ActionType.FIRST_N and
-                mp4_processed >= mp4_decision.limit
+                processed_mp4 >= mp4_decision.limit
             ):
+                stats.skipped += 1
                 continue
-            mp4_processed += 1
+            processed_mp4 += 1
+        else:
+            processed_mkv += 1
 
         filtered.append(file)
 
-    return filtered
+    return filtered, processed_mkv, processed_mp4
 
 
 def _exit(message: str) -> None:

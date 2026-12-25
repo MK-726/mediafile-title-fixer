@@ -5,26 +5,52 @@ including the number of files processed, updated, skipped, and any errors encoun
 """
 
 from stats import Stats
+from config import PADDING_SIZE
+from prompts import Mp4Action, Mp4ActionType
 
 
-def print_summary(stats: Stats, padding_size: int = 4) -> None:
+def print_summary(
+        stats: Stats,
+        mp4_decision: Mp4Action,
+        processed_mkv: int,
+        processed_mp4: int,
+        padding_size: int = PADDING_SIZE) -> None:
     """Prints a summary of the processing results."""
 
-    spacer_length = 60
     padding = " " * padding_size
-    print(padding + "─" * spacer_length)
-    print(padding + "Summary")
-    print(padding + "─" * spacer_length)
-    print(f"{padding}Files processed : {stats.total}")
-    print(f"{padding}  • MKV         : {stats.mkv}")
-    print(f"{padding}  • MP4         : {stats.mp4}")
+    line = padding + "─" * 60
+
+    # create the decision text
+    if mp4_decision.action == Mp4ActionType.SKIP:
+        decision_text = "Skip all"
+    elif mp4_decision.action == Mp4ActionType.ALL:
+        decision_text = "Process all"
+    else:
+        decision_text = f"Process {mp4_decision.limit} of {stats.mp4}"
+
+    print(f"\n{line}")
+    print(f"{padding}Summary")
+    print(f"{line}\n")
+
+    print((
+        f"{padding}🔎 Files found      : {stats.mp4 + stats.mkv}  "
+        f"(MKV: {stats.mkv} · MP4: {stats.mp4})"
+    ))
+    print(f"{padding}🎯 MP4 decision     : {decision_text}")
+    print((
+        f"{padding}⚙️  Files processed  : {stats.total}  "
+        f"(MKV: {processed_mkv} · MP4: {processed_mp4})"
+    ))
     print()
-    print(padding + "Results")
-    print(f"{padding}  ✓ Updated         : {stats.updated}")
-    print(f"{padding}  • Already correct : {stats.already_correct}")
-    print(f"{padding}  ✗ Skipped/Failed  : {stats.failed + stats.skipped}")
+
+    print(f"{padding}Results")
+    print(f"{padding}  ✓  Updated           : {stats.updated}")
+    print(f"{padding}  •  Already correct   : {stats.already_correct}")
+    print(f"{padding}  ✗  Failed            : {stats.failed}")
+    print(f"{padding}  ▶▶ Skipped           : {stats.skipped}")
     print()
-    print(f"{padding}Completed in    : {stats.elapsed()}")
+
+    print(f"{padding}⏱️  Completed in    : {stats.elapsed()}")
 
     if stats.errors:
         print()
@@ -32,4 +58,4 @@ def print_summary(stats: Stats, padding_size: int = 4) -> None:
         for err in stats.errors:
             print(f"{padding}  - {err}")
 
-    print(padding + "─" * spacer_length)
+    print(line)

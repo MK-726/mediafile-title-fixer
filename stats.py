@@ -50,7 +50,7 @@ def initialize_stats(files: list[Path]) -> Stats:
     based on the provided files.
     """
     try:
-        stats = Stats(total=len(files))
+        stats = Stats(len(files))
 
         for file in files:
             suffix = file.suffix.lower()
